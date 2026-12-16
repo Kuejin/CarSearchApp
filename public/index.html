@@ -677,7 +677,26 @@
         }
       }
       body.dark-mode {
-        background: url("Northern Lights.webp") center/cover no-repeat fixed !important;
+        background:
+          radial-gradient(
+            circle at 18% 18%,
+            rgba(56, 155, 255, 0.38),
+            transparent 46%
+          ),
+          radial-gradient(
+            circle at 82% 24%,
+            rgba(37, 117, 216, 0.42),
+            transparent 50%
+          ),
+          radial-gradient(
+            circle at 50% 85%,
+            rgba(29, 92, 178, 0.28),
+            transparent 55%
+          ),
+          linear-gradient(145deg, #061124 0%, #0b2144 52%, #102d5c 100%) !important;
+        background-attachment: fixed !important;
+        background-repeat: no-repeat !important;
+        background-size: cover !important;
         color: #facc15 !important;
       }
       body.dark-mode::before,
