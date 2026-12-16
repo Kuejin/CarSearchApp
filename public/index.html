@@ -11,7 +11,6 @@
       href="https://fonts.googleapis.com/css2?family=Jua&display=swap"
       rel="stylesheet"
     />
-    <link rel="preload" href="Northern Lights.webp" as="image" />
     <title>Car Search</title>
     <style>
       * {
@@ -893,12 +892,12 @@
           document.querySelectorAll("input").forEach((input) => {
             input.value = "";
           });
-          const searchInput = document.getElementById("search_keyword");
-          if (
-            searchInput &&
-            document.getElementById("search")?.classList.contains("active")
+          if (document.getElementById("search")?.classList.contains("active")) {
+            document.getElementById("search_keyword")?.focus();
+          } else if (
+            document.getElementById("add")?.classList.contains("active")
           ) {
-            searchInput.focus();
+            document.getElementById("add_car_number")?.focus();
           }
         }
       });
@@ -929,8 +928,17 @@
           currentFilter = e.target.getAttribute("data-filter");
           document.getElementById("filter-btn").innerText =
             `${e.target.innerText} ▾`;
+          const keyword = document
+            .getElementById("search_keyword")
+            .value.trim();
+          if (!keyword) {
+            showToast("검색어를 먼저 입력해 주세요.");
+            return;
+          }
           if (currentSearchData.length > 0) {
             applyFilterAndRender();
+          } else {
+            searchCar();
           }
         });
       });
@@ -1184,24 +1192,24 @@
           <div>
             <span class="slash">차주</span>
             <div>
-              <input class="inline-edit" value="${car.owner_name || ""}" id="edit_owner_${car.id}">
+              <input class="inline-edit" value="${escapeHTML(car.owner_name)}" id="edit_owner_${car.id}">
               <span class="slash">/</span>
-              <input class="inline-edit" value="${car.phone_number || ""}" id="edit_phone_${car.id}">
+              <input class="inline-edit" value="${escapeHTML(car.phone_number)}" id="edit_phone_${car.id}">
             </div>
             <div>
-              <input class="inline-edit" value="${car.owner_name2 || ""}" id="edit_owner2_${car.id}">
+              <input class="inline-edit" value="${escapeHTML(car.owner_name2)}" id="edit_owner2_${car.id}">
               <span class="slash">/</span>
-              <input class="inline-edit" value="${car.phone_number2 || ""}" id="edit_phone2_${car.id}">
+              <input class="inline-edit" value="${escapeHTML(car.phone_number2)}" id="edit_phone2_${car.id}">
             </div>
           </div>
           <div style="margin-top: 10px;">
             <span class="slash">차량</span>
             <div>
-              <input class="inline-edit" value="${car.car_number || ""}" id="edit_number_${car.id}">
+              <input class="inline-edit" value="${escapeHTML(car.car_number)}" id="edit_number_${car.id}">
               <span class="slash">/</span>
-              <input class="inline-edit" value="${car.car_type || ""}" id="edit_type_${car.id}">
+              <input class="inline-edit" value="${escapeHTML(car.car_type)}" id="edit_type_${car.id}">
               <span class="slash">/</span>
-              <input class="inline-edit" value="${car.car_color || ""}" id="edit_color_${car.id}">
+              <input class="inline-edit" value="${escapeHTML(car.car_color)}" id="edit_color_${car.id}">
               <button class="save-btn">저장</button>
               <button class="cancel-btn">취소</button>
             </div>
@@ -1353,14 +1361,16 @@
         });
       }
       const themeToggle = document.getElementById("theme-toggle");
+      function applyTheme(isDark) {
+        document.body.classList.toggle("dark-mode", isDark);
+        themeToggle.innerText = isDark ? "☀️" : "🌙";
+      }
+      applyTheme(localStorage.getItem("carSearchDarkMode") === "true");
       themeToggle.addEventListener("click", (e) => {
         e.stopPropagation();
-        document.body.classList.toggle("dark-mode");
-        if (document.body.classList.contains("dark-mode")) {
-          themeToggle.innerText = "☀️";
-        } else {
-          themeToggle.innerText = "🌙";
-        }
+        const isDark = !document.body.classList.contains("dark-mode");
+        localStorage.setItem("carSearchDarkMode", String(isDark));
+        applyTheme(isDark);
         document.getElementById("search_keyword").focus();
       });
       document.addEventListener("input", (e) => {
