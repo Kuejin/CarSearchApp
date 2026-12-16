@@ -872,6 +872,13 @@
           document.querySelectorAll("input").forEach((input) => {
             input.value = "";
           });
+          const searchInput = document.getElementById("search_keyword");
+          if (
+            searchInput &&
+            document.getElementById("search")?.classList.contains("active")
+          ) {
+            searchInput.focus();
+          }
         }
       });
       document.addEventListener("click", (e) => {
