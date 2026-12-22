@@ -879,6 +879,7 @@
     <script>
       let currentSearchData = [];
       let currentFilter = "all";
+      let searchAbortController = null;
       const header = document.querySelector(".header");
       document.addEventListener("keydown", (e) => {
         if (
@@ -1013,12 +1014,14 @@
           requestAnimationFrame(() => overlay.classList.add("show"));
         });
       }
+      function normalizeText(value) {
+        return value == null ? "" : String(value);
+      }
       function escapeRegExp(string) {
-        return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return normalizeText(string).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       }
       function escapeHTML(str) {
-        if (!str) return "";
-        return String(str)
+        return normalizeText(str)
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
@@ -1026,12 +1029,49 @@
           .replace(/'/g, "&#39;");
       }
       function highlightText(text, keyword) {
-        if (!text) return "";
-        const escapedText = escapeHTML(text);
-        if (!keyword) return escapedText;
-        const safeKeyword = escapeRegExp(escapeHTML(keyword));
-        const regex = new RegExp(`(${safeKeyword})`, "gi");
-        return escapedText.replace(regex, '<span class="highlight">$1</span>');
+        const rawText = normalizeText(text);
+        if (!rawText) return "";
+        const trimmedKeyword = normalizeText(keyword).trim();
+        if (!trimmedKeyword) return escapeHTML(rawText);
+        const regex = new RegExp(`(${escapeRegExp(trimmedKeyword)})`, "gi");
+        let lastIndex = 0;
+        let output = "";
+        for (const match of rawText.matchAll(regex)) {
+          const start = match.index ?? 0;
+          output += escapeHTML(rawText.slice(lastIndex, start));
+          output += `<span class="highlight">${escapeHTML(match[0])}</span>`;
+          lastIndex = start + match[0].length;
+        }
+        output += escapeHTML(rawText.slice(lastIndex));
+        return output;
+      }
+      async function parseJsonSafely(res) {
+        const contentType = res.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          return null;
+        }
+        try {
+          return await res.json();
+        } catch {
+          return null;
+        }
+      }
+      function matchesFilter(car, filter, keyword) {
+        const q = normalizeText(keyword).toLowerCase();
+        const fields = {
+          car_number: [car.car_number],
+          owner_name: [car.owner_name, car.owner_name2],
+          phone_number: [car.phone_number, car.phone_number2],
+          car_type: [car.car_type],
+          car_color: [car.car_color],
+        };
+        const targets =
+          filter === "all"
+            ? Object.values(fields).flat()
+            : fields[filter] || [];
+        return targets.some((val) =>
+          normalizeText(val).toLowerCase().includes(q),
+        );
       }
       function applyFilterAndRender(silent = false) {
         const resultDiv = document.getElementById("result");
@@ -1039,26 +1079,12 @@
         const keyword = document.getElementById("search_keyword").value.trim();
         resultDiv.classList.remove("show");
         resultDiv.innerHTML = "";
-        let filteredData = currentSearchData;
-        if (currentFilter !== "all") {
-          filteredData = currentSearchData.filter((car) => {
-            const val = car[currentFilter] || "";
-            if (currentFilter === "owner_name") {
-              return (
-                val.includes(keyword) ||
-                (car.owner_name2 && car.owner_name2.includes(keyword))
-              );
-            }
-            if (currentFilter === "phone_number") {
-              return (
-                val.includes(keyword) ||
-                (car.phone_number2 && car.phone_number2.includes(keyword))
-              );
-            }
-            return val.includes(keyword);
-          });
-        }
-        if (Array.isArray(filteredData) && filteredData.length > 0) {
+        const filteredData = Array.isArray(currentSearchData)
+          ? currentSearchData.filter((car) =>
+              matchesFilter(car, currentFilter, keyword),
+            )
+          : [];
+        if (filteredData.length > 0) {
           filteredData.forEach((car) => renderCarItem(car, keyword));
           setTimeout(() => {
             resultDiv.classList.add("show");
@@ -1072,10 +1098,11 @@
       async function searchCar(silent = false) {
         const keyword = document.getElementById("search_keyword").value.trim();
         const searchGroup = document.querySelector(".search-group");
+        const resultDiv = document.getElementById("result");
         if (!keyword) {
-          const resultDiv = document.getElementById("result");
           resultDiv.classList.remove("show");
           resultDiv.innerHTML = "";
+          currentSearchData = [];
           searchGroup.classList.remove("searched");
           if (!silent) showToast("검색어를 입력해주세요.");
           return;
@@ -1084,16 +1111,29 @@
           if (!silent) showToast("숫자 검색의 경우 3자 이상 입력해 주세요.");
           return;
         }
+        if (searchAbortController) {
+          searchAbortController.abort();
+        }
+        searchAbortController = new AbortController();
         const params = new URLSearchParams();
         params.append("keyword", keyword);
         try {
-          const res = await fetch(`/search?${params}`);
-          const data = await res.json();
+          const res = await fetch(`/search?${params}`, {
+            signal: searchAbortController.signal,
+          });
+          const data = await parseJsonSafely(res);
+          if (!res.ok) {
+            throw new Error(data?.message || `검색 실패 (${res.status})`);
+          }
+          if (!Array.isArray(data)) {
+            throw new Error("검색 응답 형식이 올바르지 않습니다.");
+          }
           currentSearchData = data;
           applyFilterAndRender(silent);
         } catch (err) {
+          if (err.name === "AbortError") return;
           console.error("검색 오류:", err);
-          showToast("검색 중 오류가 발생했습니다.");
+          if (!silent) showToast(err.message || "검색 중 오류가 발생했습니다.");
         }
       }
       async function addCar() {
@@ -1112,20 +1152,23 @@
           return;
         }
         const body = {
-          car_number: document.getElementById("add_car_number").value,
-          car_type: document.getElementById("add_car_type").value,
-          car_color: document.getElementById("add_car_color").value,
-          owner_name: document.getElementById("add_owner_name").value,
-          owner_name2: document.getElementById("add_owner_name2").value || null,
-          phone_number: document.getElementById("add_phone_number").value,
+          car_number: document.getElementById("add_car_number").value.trim(),
+          car_type: document.getElementById("add_car_type").value.trim(),
+          car_color: document.getElementById("add_car_color").value.trim(),
+          owner_name: document.getElementById("add_owner_name").value.trim(),
+          owner_name2:
+            document.getElementById("add_owner_name2").value.trim() || null,
+          phone_number: document
+            .getElementById("add_phone_number")
+            .value.trim(),
           phone_number2:
-            document.getElementById("add_phone_number2").value || null,
+            document.getElementById("add_phone_number2").value.trim() || null,
         };
         const confirmMsg = `
           <div style="font-size: 0.9em; margin-bottom: 10px; line-height: 1.5;">
             <span style="color: #4e8fd8;">[차량]</span> ${escapeHTML(body.car_number)} / ${escapeHTML(body.car_type)} / ${escapeHTML(body.car_color)}<br>
             <span style="color: #4e8fd8;">[차주1]</span> ${escapeHTML(body.owner_name)} (${escapeHTML(body.phone_number)})<br>
-            ${body.owner_name2 ? `<span style="color: #4e8fd8;">[차주2]</span> ${escapeHTML(body.owner_name2)} (${escapeHTML(body.phone_number2)})<br>` : ""}
+            ${body.owner_name2 ? `<span style="color: #4e8fd8;">[차주2]</span> ${escapeHTML(body.owner_name2)} (${escapeHTML(body.phone_number2 || "")})<br>` : ""}
           </div>
           이대로 등록하실 건가요?
         `;
@@ -1137,9 +1180,9 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
           });
-          const data = await res.json();
+          const data = await parseJsonSafely(res);
           if (res.ok) {
-            showToast("등록 성공!");
+            showToast(data?.message || "등록 성공!");
             [
               "add_car_number",
               "add_car_type",
@@ -1152,8 +1195,14 @@
               const input = document.getElementById(id);
               if (input) input.value = "";
             });
+            const currentKeyword = document
+              .getElementById("search_keyword")
+              .value.trim();
+            if (currentKeyword) {
+              searchCar(true);
+            }
           } else {
-            showToast(data.message || "등록 실패!");
+            showToast(data?.message || `등록 실패! (${res.status})`);
           }
         } catch (err) {
           console.error(err);
@@ -1178,14 +1227,17 @@
               ${highlightText(car.car_number, keyword)}
               <span class="slash">/</span> ${highlightText(car.car_type, keyword)}
               <span class="slash">/</span> ${highlightText(car.car_color, keyword)}
-              <button onclick="deleteCar(${car.id})">삭제</button>
-              <button class="edit-btn">수정</button>
+              <button type="button" class="delete-btn">삭제</button>
+              <button type="button" class="edit-btn">수정</button>
             </div>
           </div>
         `;
           item
             .querySelector(".edit-btn")
             .addEventListener("click", renderEditMode);
+          item
+            .querySelector(".delete-btn")
+            .addEventListener("click", () => deleteCar(car.id));
         }
         function renderEditMode() {
           item.innerHTML = `
@@ -1210,13 +1262,14 @@
               <input class="inline-edit" value="${escapeHTML(car.car_type)}" id="edit_type_${car.id}">
               <span class="slash">/</span>
               <input class="inline-edit" value="${escapeHTML(car.car_color)}" id="edit_color_${car.id}">
-              <button class="save-btn">저장</button>
-              <button class="cancel-btn">취소</button>
+              <button type="button" class="save-btn">저장</button>
+              <button type="button" class="cancel-btn">취소</button>
             </div>
           </div>
         `;
           item.setAttribute("tabindex", "-1");
           item.style.outline = "none";
+
           const handleKeyDown = (e) => {
             if (e.key === "Enter") {
               if (document.querySelector(".custom-confirm-overlay")) return;
@@ -1231,25 +1284,47 @@
             .addEventListener("click", async () => {
               item.removeEventListener("keydown", handleKeyDown);
               const updatedCar = {
-                owner_name: document.getElementById(`edit_owner_${car.id}`)
-                  .value,
-                phone_number: document.getElementById(`edit_phone_${car.id}`)
-                  .value,
-                owner_name2: document.getElementById(`edit_owner2_${car.id}`)
-                  .value,
-                phone_number2: document.getElementById(`edit_phone2_${car.id}`)
-                  .value,
-                car_number: document.getElementById(`edit_number_${car.id}`)
-                  .value,
-                car_type: document.getElementById(`edit_type_${car.id}`).value,
-                car_color: document.getElementById(`edit_color_${car.id}`)
-                  .value,
+                owner_name: document
+                  .getElementById(`edit_owner_${car.id}`)
+                  .value.trim(),
+                phone_number: document
+                  .getElementById(`edit_phone_${car.id}`)
+                  .value.trim(),
+                owner_name2:
+                  document
+                    .getElementById(`edit_owner2_${car.id}`)
+                    .value.trim() || null,
+                phone_number2:
+                  document
+                    .getElementById(`edit_phone2_${car.id}`)
+                    .value.trim() || null,
+                car_number: document
+                  .getElementById(`edit_number_${car.id}`)
+                  .value.trim(),
+                car_type: document
+                  .getElementById(`edit_type_${car.id}`)
+                  .value.trim(),
+                car_color: document
+                  .getElementById(`edit_color_${car.id}`)
+                  .value.trim(),
               };
+              if (
+                !updatedCar.car_number ||
+                !updatedCar.car_type ||
+                !updatedCar.car_color ||
+                !updatedCar.owner_name ||
+                !updatedCar.phone_number
+              ) {
+                showToast("필수 정보를 채워주세요");
+                item.addEventListener("keydown", handleKeyDown);
+                item.focus();
+                return;
+              }
               const confirmMsg = `
                 <div style="font-size: 0.9em; margin-bottom: 10px; line-height: 1.5;">
-                  <span style="color: #4e8fd8;">[차량]</span> ${updatedCar.car_number} / ${updatedCar.car_type} / ${updatedCar.car_color}<br>
-                  <span style="color: #4e8fd8;">[차주1]</span> ${updatedCar.owner_name} (${updatedCar.phone_number})<br>
-                  ${updatedCar.owner_name2 ? `<span style="color: #4e8fd8;">[차주2]</span> ${updatedCar.owner_name2} (${updatedCar.phone_number2})<br>` : ""}
+                  <span style="color: #4e8fd8;">[차량]</span> ${escapeHTML(updatedCar.car_number)} / ${escapeHTML(updatedCar.car_type)} / ${escapeHTML(updatedCar.car_color)}<br>
+                  <span style="color: #4e8fd8;">[차주1]</span> ${escapeHTML(updatedCar.owner_name)} (${escapeHTML(updatedCar.phone_number)})<br>
+                  ${updatedCar.owner_name2 ? `<span style="color: #4e8fd8;">[차주2]</span> ${escapeHTML(updatedCar.owner_name2)} (${escapeHTML(updatedCar.phone_number2 || "")})<br>` : ""}
                 </div>
                 이대로 등록하실 건가요?
               `;
@@ -1261,13 +1336,21 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(updatedCar),
                   });
-                  const data = await res.json();
-                  showToast(data.message || "수정 완료!");
+                  const data = await parseJsonSafely(res);
+                  if (!res.ok) {
+                    showToast(data?.message || `수정 실패 :( (${res.status})`);
+                    item.addEventListener("keydown", handleKeyDown);
+                    item.focus();
+                    return;
+                  }
+                  showToast(data?.message || "수정 완료!");
                   Object.assign(car, updatedCar);
                   renderViewMode();
                 } catch (err) {
                   console.error("❌ 수정 오류:", err);
                   showToast("수정 실패 :(");
+                  item.addEventListener("keydown", handleKeyDown);
+                  item.focus();
                 }
               } else {
                 item.addEventListener("keydown", handleKeyDown);
@@ -1287,8 +1370,13 @@
         if (!isConfirm) return;
         try {
           const res = await fetch(`/delete/${id}`, { method: "DELETE" });
-          const data = await res.json();
-          showToast("삭제 완료 :)");
+          const data = await parseJsonSafely(res);
+          if (!res.ok) {
+            showToast(data?.message || `삭제 실패 (${res.status})`);
+            return;
+          }
+          currentSearchData = currentSearchData.filter((car) => car.id !== id);
+          showToast(data?.message || "삭제 완료 :)");
           searchCar(true);
         } catch (err) {
           console.error(err);
