@@ -1,4 +1,3 @@
-// server.js
 const express = require("express");
 const path = require("path");
 const db = require("./db"); // 연결 풀 사용 (createPool)
@@ -8,6 +7,8 @@ const app = express();
 app.use(express.json());
 // 정적 파일 제공 (public 폴더에 index.html 등 넣기)
 app.use(express.static(path.join(__dirname, "public")));
+const duesRouter = require("./routes/dues");
+app.use("/api/dues", duesRouter);
 // 차량 검색 라우트
 app.get("/search", (req, res) => {
   const { keyword } = req.query;

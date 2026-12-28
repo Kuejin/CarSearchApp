@@ -796,11 +796,131 @@
         color: #facc15 !important;
         border-color: rgba(255, 255, 255, 0.2);
       }
+      .dues-modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 20, 40, 0.45);
+        backdrop-filter: blur(8px);
+        z-index: 10050;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .dues-modal-overlay.show {
+        display: flex;
+      }
+      .dues-modal-box {
+        width: 100%;
+        max-width: 720px;
+        max-height: 85vh;
+        overflow-y: auto;
+        border-radius: 22px;
+        padding: 22px;
+        background: rgba(255, 255, 255, 0.92);
+        color: #173a63;
+        font-family: "Jua", sans-serif;
+        box-shadow: 0 24px 60px rgba(30, 50, 100, 0.28);
+      }
+      .dues-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .dues-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .dues-form input,
+      .dues-form select {
+        flex: 1 1 140px;
+        padding: 10px 14px;
+        border-radius: 9999px;
+        border: 1px solid rgba(21, 145, 220, 0.35);
+        background: rgba(255, 255, 255, 0.85);
+        color: #173a63;
+        font-family: inherit;
+        font-size: 15px;
+      }
+      .dues-submit-btn {
+        width: auto;
+        padding: 10px 18px;
+        font-size: 15px;
+        color: #fff;
+        background: linear-gradient(135deg, #69d2ff, #7bbdff, #b59cff);
+      }
+      .dues-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+      .dues-table th,
+      .dues-table td {
+        padding: 9px 8px;
+        border-bottom: 1px solid rgba(21, 145, 220, 0.2);
+        text-align: center;
+      }
+      .dues-table td.desc {
+        text-align: left;
+      }
+      .dues-income {
+        color: #1565c0;
+        font-weight: bold;
+      }
+      .dues-expense {
+        color: #d32f2f;
+        font-weight: bold;
+      }
+      .dues-del-btn {
+        width: auto;
+        padding: 4px 10px;
+        font-size: 13px;
+        background: #ffe0e0;
+        color: #c62828;
+      }
+      body.dark-mode .dues-modal-box {
+        background: rgba(15, 23, 42, 0.96);
+        color: #facc15;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+      }
+      body.dark-mode .dues-form input,
+      body.dark-mode .dues-form select {
+        background: rgba(17, 34, 64, 0.8);
+        color: #facc15;
+        border-color: rgba(250, 204, 21, 0.35);
+      }
+      body.dark-mode .dues-table th,
+      body.dark-mode .dues-table td {
+        border-bottom-color: rgba(255, 255, 255, 0.14);
+      }
     </style>
   </head>
   <body>
     <div class="header">
       Car <span class="underline">Info</span>
+      <button
+        type="button"
+        id="dues-btn"
+        onclick="
+          event.stopPropagation();
+          openDuesModal();
+        "
+        style="
+          float: right;
+          width: auto;
+          padding: 4px 12px;
+          margin: 0 10px 0 0;
+          font-size: 14px;
+          font-family: &quot;Jua&quot;, sans-serif;
+          border-radius: 9999px;
+        "
+      >
+        회비 관리
+      </button>
       <div
         id="theme-toggle"
         style="
@@ -876,6 +996,68 @@
       </div>
     </div>
     <div id="result"></div>
+    <div
+      id="dues-modal"
+      class="dues-modal-overlay"
+      onclick="if (event.target === this) closeDuesModal();"
+    >
+      <div class="dues-modal-box">
+        <div class="dues-header">
+          <h2 style="margin: 0; font-size: 22px">팀 회비 사용 관리</h2>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span id="dues-balance">잔액: 0원</span>
+            <button
+              type="button"
+              onclick="closeDuesModal()"
+              style="width: auto; padding: 6px 14px; font-size: 14px"
+            >
+              닫기
+            </button>
+          </div>
+        </div>
+        <form
+          class="dues-form"
+          onsubmit="
+            event.preventDefault();
+            addDuesLog();
+          "
+        >
+          <input type="date" id="dues_date" required />
+          <select id="dues_type">
+            <option value="INCOME">수입 (+)</option>
+            <option value="EXPENSE">지출 (-)</option>
+          </select>
+          <input
+            type="number"
+            id="dues_amount"
+            min="1"
+            placeholder="금액"
+            required
+          />
+          <input
+            type="text"
+            id="dues_desc"
+            placeholder="내용"
+            required
+            style="flex: 2 1 180px"
+          />
+          <button type="submit" class="dues-submit-btn">등록</button>
+        </form>
+        <table class="dues-table">
+          <thead>
+            <tr>
+              <th>번호</th>
+              <th>날짜</th>
+              <th>수입/지출</th>
+              <th>내용</th>
+              <th>잔액</th>
+              <th>삭제</th>
+            </tr>
+          </thead>
+          <tbody id="dues-tbody"></tbody>
+        </table>
+      </div>
+    </div>
     <script>
       let currentSearchData = [];
       let currentFilter = "all";
@@ -1490,6 +1672,92 @@
           }
         }
       });
+      const duesDateInput = document.getElementById("dues_date");
+      if (duesDateInput) {
+        duesDateInput.value = new Date().toISOString().split("T")[0];
+      }
+      function openDuesModal() {
+        document.getElementById("dues-modal").classList.add("show");
+        loadDuesLogs();
+      }
+      function closeDuesModal() {
+        document.getElementById("dues-modal").classList.remove("show");
+      }
+      async function loadDuesLogs() {
+        try {
+          const res = await fetch("/api/dues");
+          const data = await parseJsonSafely(res);
+          if (!res.ok || !Array.isArray(data)) {
+            throw new Error(data?.error || "회비 내역 조회 실패");
+          }
+          const balance = data.length > 0 ? Number(data[0].balance) : 0;
+          document.getElementById("dues-balance").innerText =
+            `잔액: ${balance.toLocaleString()}원`;
+          const tbody = document.getElementById("dues-tbody");
+          if (data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6">등록된 회비 내역이 없습니다.</td></tr>`;
+            return;
+          }
+          tbody.innerHTML = data
+            .map((row) => {
+              const isIncome = row.type === "INCOME";
+              const sign = isIncome ? "+" : "-";
+              const cls = isIncome ? "dues-income" : "dues-expense";
+              return `
+                <tr>
+                  <td>${escapeHTML(row.no)}</td>
+                  <td>${escapeHTML(row.log_date)}</td>
+                  <td class="${cls}">${sign}${Number(row.amount).toLocaleString()}원</td>
+                  <td class="desc">${escapeHTML(row.description)}</td>
+                  <td>${Number(row.balance).toLocaleString()}원</td>
+                  <td><button type="button" class="dues-del-btn" onclick="deleteDuesLog(${Number(row.id)})">삭제</button></td>
+                </tr>
+              `;
+            })
+            .join("");
+        } catch (err) {
+          console.error(err);
+          showToast(err.message || "회비 내역을 불러오지 못했습니다.");
+        }
+      }
+      async function addDuesLog() {
+        const payload = {
+          log_date: document.getElementById("dues_date").value,
+          type: document.getElementById("dues_type").value,
+          amount: Number(document.getElementById("dues_amount").value),
+          description: document.getElementById("dues_desc").value.trim(),
+        };
+        try {
+          const res = await fetch("/api/dues", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await parseJsonSafely(res);
+          if (!res.ok) throw new Error(data?.error || "등록 실패");
+          document.getElementById("dues_amount").value = "";
+          document.getElementById("dues_desc").value = "";
+          showToast("회비 내역이 등록되었습니다.");
+          loadDuesLogs();
+        } catch (err) {
+          console.error(err);
+          showToast(err.message || "등록 중 오류가 발생했습니다.");
+        }
+      }
+      async function deleteDuesLog(id) {
+        const ok = await showConfirm("이 회비 내역을 삭제할까요?");
+        if (!ok) return;
+        try {
+          const res = await fetch(`/api/dues/${id}`, { method: "DELETE" });
+          const data = await parseJsonSafely(res);
+          if (!res.ok) throw new Error(data?.error || "삭제 실패");
+          showToast("삭제되었습니다.");
+          loadDuesLogs();
+        } catch (err) {
+          console.error(err);
+          showToast(err.message || "삭제 중 오류가 발생했습니다.");
+        }
+      }
     </script>
   </body>
 </html>
