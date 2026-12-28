@@ -796,16 +796,39 @@
         color: #facc15 !important;
         border-color: rgba(255, 255, 255, 0.2);
       }
+      .custom-confirm-overlay {
+        z-index: 10100;
+      }
+      .header-dues-btn {
+        float: right;
+        width: auto;
+        padding: 0 12px 0 0;
+        margin: 0 14px 0 0;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        color: inherit;
+        font-family: "Great Vibes", cursive;
+        font-size: 31px;
+        font-weight: bold;
+        letter-spacing: 1px;
+        line-height: 1;
+        box-shadow: none;
+      }
+      .header-dues-btn:hover {
+        text-decoration: underline;
+      }
       .dues-modal-overlay {
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(10, 20, 40, 0.45);
-        backdrop-filter: blur(8px);
-        z-index: 10050;
-        align-items: center;
+        background: rgba(10, 20, 40, 0.35);
+        backdrop-filter: blur(6px);
+        z-index: 990;
+        align-items: flex-start;
         justify-content: center;
-        padding: 16px;
+        padding: 61px 16px 16px;
+        box-sizing: border-box;
       }
       .dues-modal-overlay.show {
         display: flex;
@@ -813,14 +836,15 @@
       .dues-modal-box {
         width: 100%;
         max-width: 720px;
-        max-height: 85vh;
+        max-height: calc(100vh - 77px);
         overflow-y: auto;
-        border-radius: 22px;
-        padding: 22px;
-        background: rgba(255, 255, 255, 0.92);
+        border-radius: 0 0 22px 22px;
+        padding: 20px 22px 22px;
+        background: rgba(255, 255, 255, 0.94);
         color: #173a63;
         font-family: "Jua", sans-serif;
         box-shadow: 0 24px 60px rgba(30, 50, 100, 0.28);
+        box-sizing: border-box;
       }
       .dues-header {
         display: flex;
@@ -834,21 +858,61 @@
         flex-wrap: wrap;
         gap: 8px;
         margin-bottom: 14px;
+        align-items: center;
       }
       .dues-form input,
       .dues-form select {
         flex: 1 1 140px;
-        padding: 10px 14px;
+        height: 44px;
+        padding: 0 14px;
         border-radius: 9999px;
         border: 1px solid rgba(21, 145, 220, 0.35);
-        background: rgba(255, 255, 255, 0.85);
+        background: rgba(255, 255, 255, 0.88);
         color: #173a63;
         font-family: inherit;
         font-size: 15px;
+        box-sizing: border-box;
+        margin: 0;
+        max-width: none;
+      }
+      .dues-form select {
+        appearance: none;
+        -webkit-appearance: none;
+        padding-right: 38px;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23173a63' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+        background-repeat: no-repeat;
+        background-position: right 14px center;
+      }
+      .dues-form select.type-income {
+        color: #d32f2f;
+        font-weight: bold;
+      }
+      .dues-form select.type-expense {
+        color: #1565c0;
+        font-weight: bold;
+      }
+      .dues-amount-wrap {
+        position: relative;
+        flex: 1 1 150px;
+        display: flex;
+        align-items: center;
+      }
+      .dues-won-prefix {
+        position: absolute;
+        left: 14px;
+        color: #173a63;
+        font-size: 15px;
+        pointer-events: none;
+        user-select: none;
+      }
+      .dues-amount-wrap input {
+        width: 100%;
+        padding-left: 30px;
       }
       .dues-submit-btn {
         width: auto;
-        padding: 10px 18px;
+        height: 44px;
+        padding: 0 20px;
         font-size: 15px;
         color: #fff;
         background: linear-gradient(135deg, #69d2ff, #7bbdff, #b59cff);
@@ -868,11 +932,11 @@
         text-align: left;
       }
       .dues-income {
-        color: #1565c0;
+        color: #d32f2f;
         font-weight: bold;
       }
       .dues-expense {
-        color: #d32f2f;
+        color: #1565c0;
         font-weight: bold;
       }
       .dues-del-btn {
@@ -882,20 +946,48 @@
         background: #ffe0e0;
         color: #c62828;
       }
+      body.dark-mode .header-dues-btn {
+        color: #facc15 !important;
+      }
       body.dark-mode .dues-modal-box {
         background: rgba(15, 23, 42, 0.96);
         color: #facc15;
         border: 1px solid rgba(255, 255, 255, 0.16);
+        border-top: none;
       }
       body.dark-mode .dues-form input,
       body.dark-mode .dues-form select {
-        background: rgba(17, 34, 64, 0.8);
+        background-color: rgba(17, 34, 64, 0.85);
         color: #facc15;
         border-color: rgba(250, 204, 21, 0.35);
+      }
+      body.dark-mode .dues-form select {
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23facc15' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+      }
+      body.dark-mode .dues-form select.type-income {
+        color: #ff6b6b;
+      }
+      body.dark-mode .dues-form select.type-expense {
+        color: #60a5fa;
+      }
+      body.dark-mode .dues-won-prefix {
+        color: #facc15;
       }
       body.dark-mode .dues-table th,
       body.dark-mode .dues-table td {
         border-bottom-color: rgba(255, 255, 255, 0.14);
+      }
+      @media (max-width: 600px) {
+        .header-dues-btn {
+          font-size: 22px;
+          margin-right: 10px;
+        }
+        .dues-modal-overlay {
+          padding: 49px 10px 10px;
+        }
+        .dues-modal-box {
+          max-height: calc(100vh - 59px);
+        }
       }
     </style>
   </head>
@@ -905,21 +997,13 @@
       <button
         type="button"
         id="dues-btn"
+        class="header-dues-btn"
         onclick="
           event.stopPropagation();
           openDuesModal();
         "
-        style="
-          float: right;
-          width: auto;
-          padding: 4px 12px;
-          margin: 0 10px 0 0;
-          font-size: 14px;
-          font-family: &quot;Jua&quot;, sans-serif;
-          border-radius: 9999px;
-        "
       >
-        회비 관리
+        Accounting
       </button>
       <div
         id="theme-toggle"
@@ -1004,16 +1088,7 @@
       <div class="dues-modal-box">
         <div class="dues-header">
           <h2 style="margin: 0; font-size: 22px">팀 회비 사용 관리</h2>
-          <div style="display: flex; align-items: center; gap: 10px">
-            <span id="dues-balance">잔액: 0원</span>
-            <button
-              type="button"
-              onclick="closeDuesModal()"
-              style="width: auto; padding: 6px 14px; font-size: 14px"
-            >
-              닫기
-            </button>
-          </div>
+          <span id="dues-balance">잔액: 0원</span>
         </div>
         <form
           class="dues-form"
@@ -1023,17 +1098,25 @@
           "
         >
           <input type="date" id="dues_date" required />
-          <select id="dues_type">
+          <select
+            id="dues_type"
+            class="type-income"
+            onchange="updateDuesTypeColor()"
+          >
             <option value="INCOME">수입 (+)</option>
             <option value="EXPENSE">지출 (-)</option>
           </select>
-          <input
-            type="number"
-            id="dues_amount"
-            min="1"
-            placeholder="금액"
-            required
-          />
+          <div class="dues-amount-wrap">
+            <span class="dues-won-prefix">\</span>
+            <input
+              type="text"
+              inputmode="numeric"
+              id="dues_amount"
+              placeholder="금액"
+              oninput="formatDuesAmountInput(this)"
+              required
+            />
+          </div>
           <input
             type="text"
             id="dues_desc"
@@ -1676,8 +1759,20 @@
       if (duesDateInput) {
         duesDateInput.value = new Date().toISOString().split("T")[0];
       }
+      function updateDuesTypeColor() {
+        const select = document.getElementById("dues_type");
+        if (!select) return;
+        select.classList.toggle("type-income", select.value === "INCOME");
+        select.classList.toggle("type-expense", select.value === "EXPENSE");
+      }
+      updateDuesTypeColor();
+      function formatDuesAmountInput(input) {
+        const digitsOnly = input.value.replace(/[^0-9]/g, "");
+        input.value = digitsOnly ? Number(digitsOnly).toLocaleString() : "";
+      }
       function openDuesModal() {
         document.getElementById("dues-modal").classList.add("show");
+        updateDuesTypeColor();
         loadDuesLogs();
       }
       function closeDuesModal() {
@@ -1692,7 +1787,7 @@
           }
           const balance = data.length > 0 ? Number(data[0].balance) : 0;
           document.getElementById("dues-balance").innerText =
-            `잔액: ${balance.toLocaleString()}원`;
+            `잔액: \\${balance.toLocaleString()}`;
           const tbody = document.getElementById("dues-tbody");
           if (data.length === 0) {
             tbody.innerHTML = `<tr><td colspan="6">등록된 회비 내역이 없습니다.</td></tr>`;
@@ -1707,9 +1802,9 @@
                 <tr>
                   <td>${escapeHTML(row.no)}</td>
                   <td>${escapeHTML(row.log_date)}</td>
-                  <td class="${cls}">${sign}${Number(row.amount).toLocaleString()}원</td>
+                  <td class="${cls}">${sign}\\${Number(row.amount).toLocaleString()}</td>
                   <td class="desc">${escapeHTML(row.description)}</td>
-                  <td>${Number(row.balance).toLocaleString()}원</td>
+                  <td>\\${Number(row.balance).toLocaleString()}</td>
                   <td><button type="button" class="dues-del-btn" onclick="deleteDuesLog(${Number(row.id)})">삭제</button></td>
                 </tr>
               `;
@@ -1721,12 +1816,19 @@
         }
       }
       async function addDuesLog() {
+        const rawAmount = document
+          .getElementById("dues_amount")
+          .value.replace(/[^0-9]/g, "");
         const payload = {
           log_date: document.getElementById("dues_date").value,
           type: document.getElementById("dues_type").value,
-          amount: Number(document.getElementById("dues_amount").value),
+          amount: Number(rawAmount),
           description: document.getElementById("dues_desc").value.trim(),
         };
+        if (!payload.amount) {
+          showToast("금액을 올바르게 입력해주세요.");
+          return;
+        }
         try {
           const res = await fetch("/api/dues", {
             method: "POST",
@@ -1745,7 +1847,7 @@
         }
       }
       async function deleteDuesLog(id) {
-        const ok = await showConfirm("이 회비 내역을 삭제할까요?");
+        const ok = await showConfirm("회비 내역을 삭제할까요?");
         if (!ok) return;
         try {
           const res = await fetch(`/api/dues/${id}`, { method: "DELETE" });
