@@ -799,11 +799,17 @@
       .custom-confirm-overlay {
         z-index: 10100;
       }
+      .header-brand {
+        display: inline-block;
+        vertical-align: baseline;
+      }
       .header-dues-btn {
-        float: right;
+        display: inline-block;
+        vertical-align: baseline;
+        float: none;
         width: auto;
-        padding: 0 12px 0 0;
-        margin: 0 14px 0 0;
+        padding: 0;
+        margin: 0 0 0 22px;
         background: transparent;
         border: none;
         border-radius: 0;
@@ -818,6 +824,7 @@
       .header-dues-btn:hover {
         text-decoration: underline;
       }
+
       .dues-modal-overlay {
         display: none;
         position: fixed;
@@ -907,7 +914,7 @@
       }
       .dues-amount-wrap input {
         width: 100%;
-        padding-left: 30px;
+        padding-left: 14px;
       }
       .dues-submit-btn {
         width: auto;
@@ -980,7 +987,8 @@
       @media (max-width: 600px) {
         .header-dues-btn {
           font-size: 22px;
-          margin-right: 10px;
+          margin-left: 14px;
+          margin-right: 0;
         }
         .dues-modal-overlay {
           padding: 49px 10px 10px;
@@ -993,7 +1001,7 @@
   </head>
   <body>
     <div class="header">
-      Car <span class="underline">Info</span>
+      <span class="header-brand">Car <span class="underline">Info</span></span>
       <button
         type="button"
         id="dues-btn"
