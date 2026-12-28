@@ -901,14 +901,15 @@
       }
       .dues-amount-wrap {
         position: relative;
-        flex: 0 0 250px; /* 현재 125px의 딱 두 배 */
+        flex: 0 0 92px;
         display: flex;
         align-items: center;
         min-width: 0;
       }
       .dues-won-prefix {
         position: absolute;
-        left: 12px;
+        right: 12px;
+        left: auto;
         color: #173a63;
         font-size: 14px;
         pointer-events: none;
@@ -916,7 +917,8 @@
       }
       .dues-amount-wrap input {
         width: 100%;
-        padding-left: 12px; /* 다른 .dues-form input과 동일 */
+        padding-left: 12px;
+        padding-right: 26px;
       }
       .dues-desc-input {
         flex: 1 1 auto;
