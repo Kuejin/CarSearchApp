@@ -901,7 +901,7 @@
       }
       .dues-amount-wrap {
         position: relative;
-        flex: 0 1 125px;
+        flex: 0 0 250px; /* 현재 125px의 딱 두 배 */
         display: flex;
         align-items: center;
         min-width: 0;
@@ -916,7 +916,7 @@
       }
       .dues-amount-wrap input {
         width: 100%;
-        padding-left: 26px;
+        padding-left: 12px; /* 다른 .dues-form input과 동일 */
       }
       .dues-desc-input {
         flex: 1 1 auto;
@@ -938,6 +938,21 @@
       .dues-expense {
         color: #d32f2f;
         font-weight: bold;
+      }
+      body.dark-mode .dues-modal-box {
+        background: rgba(15, 23, 42, 0.96);
+        color: #facc15;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-top: none;
+      }
+      body.dark-mode .dues-form input,
+      body.dark-mode .dues-form select {
+        background-color: rgba(17, 34, 64, 0.85);
+        color: #facc15;
+        border-color: rgba(250, 204, 21, 0.35);
+      }
+      body.dark-mode .dues-form select {
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23facc15' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
       }
       body.dark-mode .dues-form select.type-income,
       body.dark-mode .dues-income {
